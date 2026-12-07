@@ -3,8 +3,11 @@ import { z } from "zod";
 export const PROFILE_OPTIONS = [
   { value: "coach", label: "Coach" },
   { value: "box-owner", label: "Propriétaire de box" },
+  { value: "race-organizer", label: "Organisateur de course / association" },
   { value: "other", label: "Autre" },
 ] as const;
+
+type ProfileValue = (typeof PROFILE_OPTIONS)[number]["value"];
 
 export const TIMELINE_OPTIONS = [
   { value: "3-months", label: "Horizon 3 mois" },
@@ -14,6 +17,45 @@ export const TIMELINE_OPTIONS = [
 ] as const;
 
 type Option = { readonly value: string; readonly label: string };
+
+type LeadContextConfig = {
+  readonly title: string;
+  readonly profiles: readonly ProfileValue[];
+  readonly timelineQuestion: string;
+  readonly emailTimelineLabel: string;
+};
+
+// The same form serves several audiences. Each context picks the profiles it
+// offers (in display order) and the wording of its questions; the schema
+// accepts every profile so one server action handles all of them.
+export const LEAD_CONTEXTS = {
+  general: {
+    title: "Parlons de votre compétition",
+    profiles: ["coach", "box-owner", "other"],
+    timelineQuestion: "Vous organisez une compétition ?",
+    emailTimelineLabel: "Organise une compétition",
+  },
+  backyard: {
+    title: "Parlons de votre Backyard",
+    profiles: ["race-organizer", "other"],
+    timelineQuestion: "Vous organisez une Backyard ?",
+    emailTimelineLabel: "Organise une Backyard",
+  },
+} as const satisfies Record<string, LeadContextConfig>;
+
+export type LeadContext = keyof typeof LEAD_CONTEXTS;
+
+const LEAD_CONTEXT_VALUES = Object.keys(LEAD_CONTEXTS) as [
+  LeadContext,
+  ...LeadContext[],
+];
+
+export function getProfileOptions(context: LeadContext) {
+  const profiles: readonly ProfileValue[] = LEAD_CONTEXTS[context].profiles;
+  return PROFILE_OPTIONS.filter((option) => profiles.includes(option.value)).sort(
+    (a, b) => profiles.indexOf(a.value) - profiles.indexOf(b.value),
+  );
+}
 
 // Keeps the radio pills rendered by the form and the values accepted by the
 // schema from drifting apart: z.enum needs a non-empty tuple, which we build
@@ -74,6 +116,7 @@ export const leadSchema = z.object({
   timeline: z.enum(optionValues(TIMELINE_OPTIONS), {
     errorMap: () => ({ message: "Indiquez où vous en êtes." }),
   }),
+  context: z.enum(LEAD_CONTEXT_VALUES).default("general"),
   website: z
     .string()
     .max(

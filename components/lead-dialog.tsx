@@ -17,11 +17,13 @@ import { Input } from "@/components/ui/input";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { sendLead } from "@/app/actions/lead";
 import {
+  getProfileOptions,
   isHoneypotFilled,
+  LEAD_CONTEXTS,
   LEAD_MAX_LENGTHS,
   leadSchema,
-  PROFILE_OPTIONS,
   TIMELINE_OPTIONS,
+  type LeadContext,
 } from "@/lib/lead-schema";
 import { APP_URL } from "@/lib/site";
 import { cn } from "@/lib/utils";
@@ -63,15 +65,24 @@ const FIELD_ORDER: (keyof FormValues)[] = [
 ];
 
 const INPUT_CLASS = "h-11 sm:h-9";
-const PILL_CLASS = "min-h-11 px-4 py-2.5 sm:min-h-0 sm:py-2";
+const PILL_CLASS = "min-h-11 px-4 py-2.5 text-left sm:min-h-0 sm:py-2";
 
 type LeadDialogProps = {
   children?: React.ReactNode;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  /** Audience of the page: drives the profiles offered and question wording. */
+  context?: LeadContext;
 };
 
-export function LeadDialog({ children, open, onOpenChange }: LeadDialogProps) {
+export function LeadDialog({
+  children,
+  open,
+  onOpenChange,
+  context = "general",
+}: LeadDialogProps) {
+  const copy = LEAD_CONTEXTS[context];
+  const profileOptions = getProfileOptions(context);
   const [internalOpen, setInternalOpen] = React.useState(false);
   const isOpen = open ?? internalOpen;
 
@@ -161,7 +172,7 @@ export function LeadDialog({ children, open, onOpenChange }: LeadDialogProps) {
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const parsed = leadSchema.safeParse(values);
+    const parsed = leadSchema.safeParse({ ...values, context });
     if (!parsed.success) {
       const fieldErrors: Partial<Record<keyof FormValues, string>> = {};
       for (const issue of parsed.error.issues) {
@@ -227,7 +238,7 @@ export function LeadDialog({ children, open, onOpenChange }: LeadDialogProps) {
           >
             <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain px-5 pb-5 pt-4 sm:px-6 sm:pt-6">
               <DialogHeader className="pr-8 text-left">
-                <DialogTitle>Parlons de votre compétition</DialogTitle>
+                <DialogTitle>{copy.title}</DialogTitle>
                 <DialogDescription>
                   Laissez-nous vos coordonnées, on vous recontacte rapidement pour
                   vous aider à lancer votre événement.
@@ -376,7 +387,7 @@ export function LeadDialog({ children, open, onOpenChange }: LeadDialogProps) {
                     errors.profile ? "lead-profile-error" : undefined
                   }
                 >
-                  {PROFILE_OPTIONS.map((option) => (
+                  {profileOptions.map((option) => (
                     <RadioGroupItem
                       key={option.value}
                       value={option.value}
@@ -399,7 +410,7 @@ export function LeadDialog({ children, open, onOpenChange }: LeadDialogProps) {
 
               <fieldset className="flex flex-col gap-2">
                 <legend className="mb-1 text-sm font-medium text-gray-200">
-                  Vous organisez une compétition ?
+                  {copy.timelineQuestion}
                 </legend>
                 <RadioGroup
                   id="lead-timeline-group"

@@ -6,6 +6,7 @@ import {
   getProfileLabel,
   getTimelineLabel,
   isHoneypotFilled,
+  LEAD_CONTEXTS,
   leadSchema,
 } from "@/lib/lead-schema";
 
@@ -15,8 +16,16 @@ const TO = "contact@comprank.fr";
 export const sendLead = actionClient
   .schema(leadSchema)
   .action(async ({ parsedInput }) => {
-    const { firstName, lastName, email, phone, profile, timeline, website } =
-      parsedInput;
+    const {
+      firstName,
+      lastName,
+      email,
+      phone,
+      profile,
+      timeline,
+      context,
+      website,
+    } = parsedInput;
 
     // Fake success, intentionally indistinguishable from a real one so bots
     // can't detect the honeypot. The client filters the Lead pixel event on
@@ -39,7 +48,7 @@ export const sendLead = actionClient
       `Email : ${email}`,
       `Téléphone : ${phone?.trim() ? phone.trim() : "Non renseigné"}`,
       `Profil : ${profileLabel}`,
-      `Organise une compétition : ${timelineLabel}`,
+      `${LEAD_CONTEXTS[context].emailTimelineLabel} : ${timelineLabel}`,
     ].join("\n");
 
     const resend = new Resend(apiKey);

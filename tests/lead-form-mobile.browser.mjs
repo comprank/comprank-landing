@@ -1,6 +1,8 @@
 // Mobile layout checks for the lead-capture dialog.
 // Run with PLAYWRIGHT_MODULE pointing to an existing playwright installation,
-// against a running server (default http://localhost:3123). Never submits.
+// against a running server (default http://localhost:3123). Never sends an
+// email: the only submission fills the honeypot, which the server answers with
+// a fake success before reaching Resend (and the client skips the Lead pixel).
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
@@ -13,9 +15,9 @@ const browser = await chromium.launch({ headless: true, executablePath: process.
 const base = process.env.TEST_BASE_URL || "http://localhost:3123";
 const errors = [];
 
-const openDialog = async (page) => {
-  await page.goto(base);
-  await page.locator("main").getByRole("button", { name: "Préparer mes inscriptions" }).first().click();
+const openDialog = async (page, path = "/", cta = "Préparer mes inscriptions") => {
+  await page.goto(base + path);
+  await page.locator("main").getByRole("button", { name: cta }).first().click();
   const dialog = page.getByRole("dialog");
   await dialog.waitFor();
   await page.waitForTimeout(400); // open animation
@@ -77,7 +79,68 @@ try {
   await submit.click();
   assert.equal(await page.evaluate(() => document.activeElement?.id), "lead-firstName");
   await page.screenshot({ path: join(screenshotDir, "lead-form-mobile-errors.png") });
+
+  // The general form does not offer the race organizer profile.
+  assert.equal(await dialog.getByRole("radio", { name: "Organisateur de course / association" }).count(), 0);
   await mobile.close();
+
+  // Backyard: race organizers get their own profile, on the smallest phone too.
+  for (const device of ["iPhone 13", "iPhone SE"]) {
+    const context = await browser.newContext({ ...devices[device] });
+    await context.route(/facebook\.com|facebook\.net/, (route) => route.abort());
+    const backyardPage = await context.newPage();
+    backyardPage.on("pageerror", (error) => errors.push(error.message));
+    const backyard = await openDialog(backyardPage, "/competition-backyard", "Préparer ma Backyard");
+
+    await backyard.getByRole("heading", { name: "Parlons de votre Backyard" }).waitFor();
+    assert.equal(await backyard.getByText("Vous organisez une Backyard ?").count(), 1);
+    assert.equal(await backyard.getByRole("radio", { name: "Coach" }).count(), 0, "fitness profiles are not offered");
+
+    const organizer = backyard.getByRole("radio", { name: "Organisateur de course / association" });
+    await organizer.scrollIntoViewIfNeeded();
+    const sheetBox = await backyard.boundingBox();
+    const organizerBox = await organizer.boundingBox();
+    assert.ok(organizerBox.height >= 44, `${device}: race organizer pill is at least 44px tall`);
+    assert.ok(
+      organizerBox.x >= sheetBox.x && organizerBox.x + organizerBox.width <= sheetBox.x + sheetBox.width,
+      `${device}: race organizer pill fits within the sheet`,
+    );
+    await organizer.click();
+    assert.equal(await organizer.getAttribute("aria-checked"), "true");
+    await backyardPage.screenshot({ path: join(screenshotDir, `lead-form-backyard-${device.replace(/\s/g, "-")}.png`) });
+    await context.close();
+  }
+
+  // Backyard round trip through the server action. The honeypot keeps it from
+  // sending an email; reaching "Merci !" proves the server accepted the new
+  // profile and context.
+  const submitContext = await browser.newContext({ ...devices["iPhone 13"] });
+  await submitContext.route(/facebook\.com|facebook\.net/, (route) => route.abort());
+  const submitPage = await submitContext.newPage();
+  submitPage.on("pageerror", (error) => errors.push(error.message));
+  const submitDialog = await openDialog(submitPage, "/competition-backyard", "Préparer ma Backyard");
+  await submitDialog.getByLabel("Prénom", { exact: true }).fill("Test");
+  await submitDialog.getByLabel("Nom", { exact: true }).fill("Honeypot");
+  await submitDialog.getByLabel("Email", { exact: true }).fill("honeypot@example.com");
+  await submitDialog.getByRole("radio", { name: "Organisateur de course / association" }).click();
+  await submitDialog.getByRole("radio", { name: "Horizon 3 mois" }).click();
+  await submitPage.locator("#lead-website").fill("https://bot.example", { force: true });
+  await submitDialog.getByRole("button", { name: "Être recontacté" }).click();
+  await submitDialog.getByRole("heading", { name: "Merci !" }).waitFor({ timeout: 10_000 });
+  await submitContext.close();
+
+  // On the Backyard page the header CTA opens the Backyard form as well.
+  const headerContext = await browser.newContext({ ...devices["iPhone 13"] });
+  await headerContext.route(/facebook\.com|facebook\.net/, (route) => route.abort());
+  const headerPage = await headerContext.newPage();
+  headerPage.on("pageerror", (error) => errors.push(error.message));
+  await headerPage.goto(`${base}/competition-backyard`);
+  await headerPage.getByRole("button", { name: "Ouvrir le menu" }).click();
+  await headerPage.getByRole("navigation", { name: "Navigation mobile" }).getByRole("button", { name: "Préparer mes inscriptions" }).click();
+  const headerDialog = headerPage.getByRole("dialog");
+  await headerDialog.getByRole("heading", { name: "Parlons de votre Backyard" }).waitFor();
+  assert.equal(await headerDialog.getByRole("radio", { name: "Organisateur de course / association" }).count(), 1);
+  await headerContext.close();
 
   // Desktop: still a centred modal with the first field focused.
   const desktop = await browser.newContext({ viewport: { width: 1440, height: 900 } });
