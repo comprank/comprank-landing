@@ -15,6 +15,7 @@ export default function BackyardPage() {
     title="Organisez votre Backyard, des inscriptions à la dernière boucle"
     description="Centralisez vos inscriptions, puis suivez les départs et les passages au fil des boucles. Votre équipe retrouve les participants encore en course, les abandons et les hors délai dans le même outil."
     primaryCta="Préparer ma Backyard"
+    leadContext="backyard"
     heroPoints={["Le module d’inscription est sans coût pour l’organisateur.", "Départs, passages et résultats réunis", "Suivi RFID ou saisie manuelle, avec fonctionnement hors ligne"]}
     panelTitle="Une boucle vue par l’organisation"
     panelDescription="Exemple pédagogique de suivi, sans données d’athlètes réels. Les décisions restent celles de votre organisation."

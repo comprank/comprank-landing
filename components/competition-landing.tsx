@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { JsonLd } from "@/components/json-ld";
 import { LeadButton } from "@/components/lead-button";
 import { AppLink } from "@/components/app-link";
+import type { LeadContext } from "@/lib/lead-schema";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 
 export type LandingFeature = {
@@ -55,6 +56,7 @@ type CompetitionLandingProps = {
   relatedDescription: string;
   dayOfEventOffer?: ReactNode;
   customerStory?: ReactNode;
+  leadContext?: LeadContext;
 };
 
 export function CompetitionLanding({
@@ -81,6 +83,7 @@ export function CompetitionLanding({
   relatedDescription,
   dayOfEventOffer,
   customerStory,
+  leadContext,
 }: CompetitionLandingProps) {
   const pageUrl = `${SITE_URL}${path}`;
   const structuredData = {
@@ -165,7 +168,12 @@ export function CompetitionLanding({
               ))}
             </ul>
             <div className="flex flex-col gap-3 sm:flex-row">
-              <LeadButton label={primaryCta} size="lg" showArrow />
+              <LeadButton
+                label={primaryCta}
+                size="lg"
+                showArrow
+                context={leadContext}
+              />
               <Button asChild size="lg" variant="outline">
                 <Link href="#fonctionnalites">Voir les fonctionnalités</Link>
               </Button>
@@ -333,6 +341,7 @@ export function CompetitionLanding({
               label="Préparer mes inscriptions"
               size="lg"
               variant="outline"
+              context={leadContext}
             />
             <p className="text-base text-gray-400 sm:text-sm">
               Envie d’explorer par vous-même ?{" "}

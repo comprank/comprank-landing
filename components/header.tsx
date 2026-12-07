@@ -21,6 +21,7 @@ const navigation = [
 
 export const Header = () => {
   const pathname = usePathname();
+  const leadContext = pathname === "/competition-backyard" ? "backyard" : "general";
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isLeadOpen, setIsLeadOpen] = useState(false);
   const closeMobileMenu = () => setIsMobileMenuOpen(false);
@@ -81,7 +82,7 @@ export const Header = () => {
           </NavigationDisclosure>
         </div>
       </div>
-      <LeadDialog open={isLeadOpen} onOpenChange={setIsLeadOpen} />
+      <LeadDialog open={isLeadOpen} onOpenChange={setIsLeadOpen} context={leadContext} />
     </header>
   );
 };

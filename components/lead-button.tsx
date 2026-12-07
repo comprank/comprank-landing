@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { Button, type ButtonProps } from "@/components/ui/button";
 import { LeadDialog } from "@/components/lead-dialog";
+import type { LeadContext } from "@/lib/lead-schema";
 
 type LeadButtonProps = Pick<
   ButtonProps,
@@ -11,10 +12,12 @@ type LeadButtonProps = Pick<
 > & {
   label: string;
   showArrow?: boolean;
+  context?: LeadContext;
 };
 
 export function LeadButton({
   className,
+  context,
   label,
   showArrow = false,
   size,
@@ -38,7 +41,7 @@ export function LeadButton({
           <ArrowRight data-icon="inline-end" aria-hidden="true" />
         ) : null}
       </Button>
-      <LeadDialog open={open} onOpenChange={setOpen} />
+      <LeadDialog open={open} onOpenChange={setOpen} context={context} />
     </>
   );
 }
