@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { Button, type ButtonProps } from "@/components/ui/button";
 import { LeadDialog } from "@/components/lead-dialog";
@@ -24,10 +24,12 @@ export function LeadButton({
   variant,
 }: LeadButtonProps) {
   const [open, setOpen] = useState(false);
+  const buttonRef = useRef<HTMLButtonElement>(null);
 
   return (
     <>
       <Button
+        ref={buttonRef}
         type="button"
         className={className}
         size={size}
@@ -41,7 +43,12 @@ export function LeadButton({
           <ArrowRight data-icon="inline-end" aria-hidden="true" />
         ) : null}
       </Button>
-      <LeadDialog open={open} onOpenChange={setOpen} context={context} />
+      <LeadDialog
+        open={open}
+        onOpenChange={setOpen}
+        context={context}
+        returnFocusRef={buttonRef}
+      />
     </>
   );
 }

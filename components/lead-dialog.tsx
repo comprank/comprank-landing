@@ -73,6 +73,12 @@ type LeadDialogProps = {
   onOpenChange?: (open: boolean) => void;
   /** Audience of the page: drives the profiles offered and question wording. */
   context?: LeadContext;
+  /**
+   * Element that gets focus back when the dialog closes. Needed in controlled
+   * mode: Radix only restores focus to a `DialogTrigger`, so without it focus
+   * falls back to `<body>` and keyboard users lose their place.
+   */
+  returnFocusRef?: React.RefObject<HTMLElement | null>;
 };
 
 export function LeadDialog({
@@ -80,6 +86,7 @@ export function LeadDialog({
   open,
   onOpenChange,
   context = "general",
+  returnFocusRef,
 }: LeadDialogProps) {
   const copy = LEAD_CONTEXTS[context];
   const profileOptions = getProfileOptions(context);
@@ -142,15 +149,39 @@ export function LeadDialog({
   };
 
   const contentRef = React.useRef<HTMLDivElement>(null);
+  // Element focused when the dialog opened, as a fallback when no explicit
+  // returnFocusRef is given (e.g. the header's desktop CTA). Radix's FocusScope
+  // tracks the same element internally but the modal Dialog discards it in
+  // favour of its (absent) DialogTrigger, hence this explicit copy.
+  // Limit: Safari/iOS do not focus a clicked <button>, so this stays null for
+  // pointer opens there.
+  const openerRef = React.useRef<HTMLElement | null>(null);
 
   // On touch screens, focusing the first field on open pops the keyboard over
   // half the sheet before the visitor has read what it is for. Focus the sheet
   // itself instead (keeps focus trapped for screen readers); keyboards and
   // mice keep the default first-field focus.
   const handleOpenAutoFocus = (event: Event) => {
+    // Radix fires this before moving focus: the opener is still focused.
+    const active = document.activeElement;
+    openerRef.current =
+      active instanceof HTMLElement && active !== document.body ? active : null;
     if (window.matchMedia("(pointer: coarse)").matches) {
       event.preventDefault();
       contentRef.current?.focus();
+    }
+  };
+
+  // Give focus back to the element that opened the dialog. Skipped when none
+  // was captured or it has been unmounted/hidden meanwhile — e.g. the header's
+  // mobile menu CTA, already unmounted when the dialog mounts: Radix then
+  // keeps its default behaviour (focus on <body>, as before).
+  const handleCloseAutoFocus = (event: Event) => {
+    const target = returnFocusRef?.current ?? openerRef.current;
+    openerRef.current = null;
+    if (target?.isConnected && target.getClientRects().length > 0) {
+      event.preventDefault();
+      target.focus();
     }
   };
 
@@ -208,6 +239,7 @@ export function LeadDialog({
         ref={contentRef}
         mobileSheet
         onOpenAutoFocus={handleOpenAutoFocus}
+        onCloseAutoFocus={handleCloseAutoFocus}
         className="focus:outline-none sm:max-w-md"
       >
         <div
