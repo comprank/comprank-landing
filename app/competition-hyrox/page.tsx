@@ -118,7 +118,7 @@ export default function HyroxCompetitionPage() {
       eyebrow="Logiciel compétition HYROX"
       title="Pilotez votre compétition HYROX, vague après vague"
       description="Centralisez vos inscriptions et vos catégories dans CompRank. Répartissez ensuite les participants par vague et suivez les temps jusqu’au classement."
-      primaryCta="Créer mon événement"
+      primaryCta="Parler de mes inscriptions"
       heroPoints={[
         "Le module d’inscription est sans coût pour l’organisateur.",
         "Temps intermédiaires suivis station par station",

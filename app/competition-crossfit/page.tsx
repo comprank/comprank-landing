@@ -120,7 +120,7 @@ export default function CrossFitCompetitionPage() {
       eyebrow="Logiciel compétition CrossFit"
       title="Organisez votre compétition CrossFit sans tableurs"
       description="Ouvrez vos inscriptions individuelles ou par équipe, suivez les divisions et les places disponibles. Préparez ensuite vos workouts, heats et classements."
-      primaryCta="Créer ma compétition"
+      primaryCta="Parler de mes inscriptions"
       heroPoints={[
         "Le module d’inscription est sans coût pour l’organisateur.",
         "Scoring reps et no reps sur mobile",
