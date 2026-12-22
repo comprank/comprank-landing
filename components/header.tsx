@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
@@ -24,8 +24,15 @@ export const Header = () => {
   const leadContext = pathname === "/competition-backyard" ? "backyard" : "general";
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isLeadOpen, setIsLeadOpen] = useState(false);
+  const menuTrigger = useRef<HTMLButtonElement>(null);
   const closeMobileMenu = () => setIsMobileMenuOpen(false);
   const openLead = () => setIsLeadOpen(true);
+  const openMobileLead = () => {
+    // LeadDialog remembers the focused opener. The CTA will be hidden on close.
+    menuTrigger.current?.focus({ preventScroll: true });
+    closeMobileMenu();
+    openLead();
+  };
 
   return (
     <header className="fixed top-0 z-50 w-full border-b border-white/10 bg-dark-900/90 backdrop-blur-xl">
@@ -54,6 +61,7 @@ export const Header = () => {
           </div>
 
           <NavigationDisclosure
+            triggerRef={menuTrigger}
             open={isMobileMenuOpen}
             onOpenChange={setIsMobileMenuOpen}
             className="relative xl:hidden"
@@ -75,7 +83,7 @@ export const Header = () => {
                 </Link>
               ))}
               <div className="mt-2 flex flex-col gap-1 border-t border-white/10 pt-3 sm:hidden [&_button]:min-h-11">
-                <CTA label="Préparer mes inscriptions" onClick={() => { closeMobileMenu(); openLead(); }} />
+                <CTA label="Préparer mes inscriptions" onClick={openMobileLead} />
                 <AppLink placement="header-mobile" className="rounded-md px-3 py-3 text-base font-normal text-gray-200 hover:bg-white/5 hover:text-white hover:no-underline sm:text-sm" />
               </div>
             </nav>
