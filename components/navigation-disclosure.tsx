@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, type ReactNode, type RefObject } from "react";
 
 /** Inline disclosure: unlike a portaled menu, closed links remain in server HTML. */
 export function NavigationDisclosure({
-  open, onOpenChange, label, children, className, triggerClassName, panelClassName, hover = false,
+  open, onOpenChange, label, children, className, triggerClassName, panelClassName, hover = false, triggerRef,
 }: {
+  triggerRef?: RefObject<HTMLButtonElement | null>;
   hover?: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -17,7 +18,8 @@ export function NavigationDisclosure({
 }) {
   const id = useId();
   const root = useRef<HTMLDivElement>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
+  const internalTrigger = useRef<HTMLButtonElement>(null);
+  const trigger = triggerRef ?? internalTrigger;
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const cancelClose = () => { if (closeTimer.current) clearTimeout(closeTimer.current); };
   useEffect(() => () => { if (closeTimer.current) clearTimeout(closeTimer.current); }, []);
